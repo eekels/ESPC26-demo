@@ -205,18 +205,31 @@ created by `az containerapp up`, and Log Analytics ingestion. Delete everything 
 az group delete --name rg-rai-after-the-demo --yes --no-wait
 ```
 
-## Deviations from the brief
+## License
 
-* **Agent model fallback**: `gpt-4.1-mini` stays the default, but it is in the deprecated lifecycle stage;
-  `deploy.sh` warns and documents the `gpt-5.4-mini` fallback.
-* **Simulator default** reuses the judge deployment (gpt-5.4-mini) to avoid deploying a second deprecated
-  model; gpt-4.1 is one switch away (`SEPARATE_SIMULATOR=true`).
-* **Scheduled evaluation** schedules the whole regression suite (target completions) rather than trace-based
-  evaluation, because the trace data source type name changed across SDK releases (preview -> GA).
-* **Agent invocation** uses the GA `agent_reference` pattern on the project OpenAI client (supports version
-  pinning); the agent-endpoint client (`get_openai_client(agent_name=...)`) needs `allow_preview=True`.
-* **`$ref` resolution**: the official sample uses `jsonref`; `common/openapi_spec.py` inlines local refs itself
-  (fewer dependencies, unit tested).
-* **Additional files**: `evaluations/trajectory.py` (journey checks), `tests/run_offline_tests.py`,
-  `infra/protect_trace_content.*`, `evaluations/datasets/multiturn_expectations.json` (local expectations,
-  never sent to Foundry).
+Released under the MIT License.
+
+### Acknowledgements
+
+* `infra/main.bicep` was written with reference to the infrastructure templates in Microsoft's
+  [foundry-samples](https://github.com/microsoft-foundry/foundry-samples)
+  (MIT License, Copyright (c) 2025 Microsoft Corporation).
+* The SDK calls follow the official `azure-ai-projects` samples in the
+  [Azure SDK for Python](https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/ai/azure-ai-projects/samples)
+  (MIT License, Copyright (c) Microsoft Corporation) and the Microsoft Foundry documentation on Microsoft Learn.
+  `docs/API_NOTES.md` lists the source of every call.
+* The Python dependencies are installed from PyPI and are not part of this repository. Each one is licensed
+  under its own terms (MIT, BSD-3-Clause or Apache-2.0).
+
+### Disclaimer
+
+This is demo code for an ESPC26 conference session, provided "as is", without warranty of any kind. 
+It is not production-ready:
+
+* Several features it uses are in preview and may change or stop working - see
+  [Support limits](#support-limits-stated-in-the-docs-and-what-they-mean-here).
+* Deploying it creates Azure resources that cost money until you delete them - see
+  [Cost and cleanup](#cost-and-cleanup).
+
+This is not an official Microsoft or ESPC sample. Microsoft and Azure are trademarks of the
+Microsoft group of companies.
