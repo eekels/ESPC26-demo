@@ -1,0 +1,5 @@
+# Local tests (offline): python -m pytest tests mock_travel_api/tests -q
+-r requirements.txt
+-r mock_travel_api/requirements.txt
+pytest>=8.0
+httpx>=0.27.0

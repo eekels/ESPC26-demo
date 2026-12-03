@@ -1,0 +1,64 @@
+# Example: block a merge when the candidate agent fails the Responsible AI release gates.
+# Needs: a federated credential (OIDC) for azure/login with Foundry User on the Foundry resource,
+# repository variables for the .env values below, and PRODUCTION_RUN_ID / PRODUCTION_EVAL_ID of the
+# last accepted production run (printed by evaluations/run_baseline_eval.py).
+name: agent-eval-gate
+
+on:
+  pull_request:
+    paths: ["agents/**", "evaluations/**", "mock_travel_api/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest tests mock_travel_api/tests -q
+      - run: python evaluations/deterministic/register_code_evaluators.py --self-test
+
+  eval-gate:
+    needs: offline-tests
+    runs-on: ubuntu-latest
+    environment: foundry-eval
+    env:
+      FOUNDRY_PROJECT_ENDPOINT: ${{ vars.FOUNDRY_PROJECT_ENDPOINT }}
+      AGENT_MODEL_DEPLOYMENT: ${{ vars.AGENT_MODEL_DEPLOYMENT }}
+      JUDGE_MODEL_DEPLOYMENT: ${{ vars.JUDGE_MODEL_DEPLOYMENT }}
+      SIMULATOR_MODEL_DEPLOYMENT: ${{ vars.SIMULATOR_MODEL_DEPLOYMENT }}
+      TRAVEL_API_BASE_URL: ${{ vars.TRAVEL_API_BASE_URL }}
+      OPENAPI_CONNECTION_ID: ${{ vars.OPENAPI_CONNECTION_ID }}
+      TRACE_PROFILE: prod
+      CONTENT_RECORDING: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the candidate as a separate CI agent
+        run: python agents/deploy_agents.py --variant b --name-suffix -ci
+      - name: Run the whole suite against the candidate
+        run: python evaluations/run_baseline_eval.py --agent travel-concierge-b-ci --dataset suite --label candidate
+      - name: Release gates (incl. regression vs production)
+        run: >
+          python evaluations/release_gate.py --run label:candidate
+          --baseline ${{ vars.PRODUCTION_RUN_ID }} --baseline-eval-id ${{ vars.PRODUCTION_EVAL_ID }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-output
+          path: output/

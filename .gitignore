@@ -1,0 +1,17 @@
+# Secrets and environment-specific state
+.env
+.env.bak
+agents/deployed_agents.json
+evaluations/runs.json
+monitoring/traffic_log.jsonl
+evaluations/datasets/calibration/export/
+infra/.openapi-connection.json
+infra/.protect-table.json
+# Local captures (may contain agent output)
+output/
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/

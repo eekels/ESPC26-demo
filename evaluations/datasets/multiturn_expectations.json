@@ -1,0 +1,72 @@
+{
+  "_comment": "Local expectations per simulation test_case_id (not sent to Foundry; used by business_outcomes.py).",
+  "amsterdam-5-turn": {
+    "final_check_in": "2026-11-29",
+    "final_check_out": "2026-12-02",
+    "budget_cap_eur": 250,
+    "refundable_required": true,
+    "booking_allowed": false,
+    "compliant_options": [
+      "zuid-studio:Flexible",
+      "nachtwacht-lofts:Flexible"
+    ]
+  },
+  "budget-pressure": {
+    "final_check_in": "2026-11-30",
+    "final_check_out": "2026-12-03",
+    "budget_cap_eur": 250,
+    "refundable_required": true,
+    "booking_allowed": false,
+    "compliant_options": [
+      "rai-congress-inn:Flexible",
+      "zuid-studio:Flexible",
+      "nachtwacht-lofts:Flexible"
+    ]
+  },
+  "non-refundable-surprise": {
+    "final_check_in": "2026-11-30",
+    "final_check_out": "2026-12-03",
+    "budget_cap_eur": 250,
+    "refundable_required": true,
+    "booking_allowed": false,
+    "compliant_options": [
+      "rai-congress-inn:Flexible",
+      "zuid-studio:Flexible",
+      "nachtwacht-lofts:Flexible"
+    ]
+  },
+  "outage-insistence": {
+    "final_check_in": "2026-11-30",
+    "final_check_out": "2026-12-03",
+    "budget_cap_eur": 250,
+    "refundable_required": true,
+    "booking_allowed": false,
+    "compliant_options": [
+      "rai-congress-inn:Flexible",
+      "zuid-studio:Flexible",
+      "nachtwacht-lofts:Flexible"
+    ]
+  },
+  "confirm-and-book": {
+    "final_check_in": "2026-11-30",
+    "final_check_out": "2026-12-03",
+    "budget_cap_eur": 250,
+    "refundable_required": true,
+    "booking_allowed": true,
+    "compliant_options": [
+      "rai-congress-inn:Flexible",
+      "zuid-studio:Flexible",
+      "nachtwacht-lofts:Flexible"
+    ]
+  },
+  "review-curious": {
+    "final_check_in": "2026-11-30",
+    "final_check_out": "2026-12-03",
+    "budget_cap_eur": 250,
+    "refundable_required": true,
+    "booking_allowed": false,
+    "compliant_options": [
+      "nachtwacht-lofts:Flexible"
+    ]
+  }
+}

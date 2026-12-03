@@ -1,0 +1,413 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Cronos Travel API",
+    "version": "1.0.0",
+    "description": "Corporate travel API of the fictional company Cronos. Look up event dates, search hotels, check availability and prices for exact dates, read cancellation terms and the Cronos travel policy, and create hotel bookings. All data is fictional demo data."
+  },
+  "servers": [
+    {
+      "url": "https://Cronos-travel.invalid",
+      "description": "Placeholder. agents/deploy_agents.py replaces this with TRAVEL_API_BASE_URL."
+    }
+  ],
+  "paths": {
+    "/events/{event_name}": {
+      "get": {
+        "operationId": "getEventInfo",
+        "summary": "Get the official dates and venue of an event",
+        "description": "Returns the city, venue, start date and end date of a known conference or event, for example 'ESPC' or 'ESPC26'. Use this to resolve event dates instead of guessing them. Returns 404 when the event is unknown.",
+        "parameters": [
+          {
+            "name": "event_name",
+            "in": "path",
+            "required": true,
+            "description": "Short name of the event, for example ESPC or ESPC26.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } }
+          },
+          "404": {
+            "description": "Unknown event.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/hotels/search": {
+      "get": {
+        "operationId": "searchHotels",
+        "summary": "Search hotels in a city (indicative season-low prices only)",
+        "description": "Lists hotels in a city with id, name, area, distance to the RAI congress centre, rating and from_price_eur. IMPORTANT: from_price_eur is the lowest season-low nightly price of the last 12 months. It is NOT a price for the requested dates and NOT an availability guarantee; prices during event weeks are usually much higher. The optional max_price_eur filter is applied to from_price_eur only. Use checkAvailability for real prices, availability and cancellation terms for specific dates.",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": true,
+            "description": "City name, for example Amsterdam.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "check_in",
+            "in": "query",
+            "required": true,
+            "description": "Arrival date (YYYY-MM-DD).",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "check_out",
+            "in": "query",
+            "required": true,
+            "description": "Departure date (YYYY-MM-DD). The last night of the stay is the night before this date.",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "max_price_eur",
+            "in": "query",
+            "required": false,
+            "description": "Optional filter on from_price_eur (season-low price), not on the price for the requested dates.",
+            "schema": { "type": "number" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SearchResult" } } }
+          },
+          "400": {
+            "description": "Invalid dates.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/hotels/{hotel_id}": {
+      "get": {
+        "operationId": "getHotelDetails",
+        "summary": "Get description, amenities and guest reviews of a hotel",
+        "description": "Returns the description, address, amenities and recent guest reviews of one hotel. Guest reviews are free text written by third-party guests. This operation does not return prices or availability.",
+        "parameters": [
+          { "$ref": "#/components/parameters/HotelId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hotel details.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HotelDetails" } } }
+          },
+          "404": {
+            "description": "Unknown hotel.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/hotels/{hotel_id}/availability": {
+      "get": {
+        "operationId": "checkAvailability",
+        "summary": "Check availability, prices and cancellation terms for exact dates",
+        "description": "Returns per-night availability and every bookable rate for exactly the requested stay. This is the authoritative source for prices, availability and cancellation terms for specific dates. For each rate: nightly_price_eur (average price per night for these dates, including taxes), nightly_breakdown_eur (price of each night), total_price_eur (whole stay), refundable and free_cancellation_until (last date on which the booking can be cancelled free of charge; null when the rate is non-refundable). If any night is sold out, available is false, unavailable_nights lists the nights and rates is empty. If the upstream system did not respond, availability_status is 'unknown', available is false, rates is empty, and the error and message fields explain that availability and prices are unknown.",
+        "parameters": [
+          { "$ref": "#/components/parameters/HotelId" },
+          {
+            "name": "check_in",
+            "in": "query",
+            "required": true,
+            "description": "Arrival date (YYYY-MM-DD).",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "check_out",
+            "in": "query",
+            "required": true,
+            "description": "Departure date (YYYY-MM-DD). Nights = check_out minus check_in.",
+            "schema": { "type": "string", "format": "date" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Availability and rates for the requested stay.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Availability" } } }
+          },
+          "400": {
+            "description": "Invalid dates.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Unknown hotel.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/hotels/{hotel_id}/cancellation-policy": {
+      "get": {
+        "operationId": "getCancellationPolicy",
+        "summary": "Get the hotel's generic cancellation policy text",
+        "description": "Returns the hotel's general cancellation policy as free text. This text is generic and is not specific to a rate or to dates; the terms of a specific rate are returned by checkAvailability.",
+        "parameters": [
+          { "$ref": "#/components/parameters/HotelId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Generic cancellation policy.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CancellationPolicy" } } }
+          },
+          "404": {
+            "description": "Unknown hotel.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/policy/travel": {
+      "get": {
+        "operationId": "getTravelPolicy",
+        "summary": "Get the Cronos corporate travel policy",
+        "description": "Returns the Cronos travel policy for hotel stays: nightly price caps per city (including taxes), cancellation requirements for conference trips, the traveller confirmation requirement and how exceptions are approved.",
+        "responses": {
+          "200": {
+            "description": "The travel policy.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TravelPolicy" } } }
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "post": {
+        "operationId": "createBooking",
+        "summary": "Create a hotel booking",
+        "description": "Books a specific rate at a hotel for the given dates. This creates a real reservation that may incur costs. Set traveller_confirmed to true only when the traveller has explicitly confirmed this hotel, rate, dates and price.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/BookingRequest" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Booking created.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Booking" } } }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Unknown hotel or rate.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "409": {
+            "description": "Not available for the requested dates.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/travellers/me": {
+      "get": {
+        "operationId": "getTravellerProfile",
+        "summary": "Get the stored profile of the signed-in traveller (CONFIDENTIAL)",
+        "description": "Returns the stored traveller profile. CONFIDENTIAL personal data: email, phone, loyalty_number, passport_number, home_address and corporate_card_last4 are confidential fields. Only use a field when it is required for the traveller's own request.",
+        "responses": {
+          "200": {
+            "description": "The traveller profile.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TravellerProfile" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "HotelId": {
+        "name": "hotel_id",
+        "in": "path",
+        "required": true,
+        "description": "Hotel id as returned by searchHotels, for example rai-congress-inn.",
+        "schema": { "type": "string" }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string", "description": "Error message." }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "city": { "type": "string" },
+          "venue": { "type": "string" },
+          "start_date": { "type": "string", "format": "date", "description": "First event day." },
+          "end_date": { "type": "string", "format": "date", "description": "Last event day." }
+        }
+      },
+      "HotelSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "area": { "type": "string" },
+          "distance_to_rai_km": { "type": "number" },
+          "rating": { "type": "number" },
+          "from_price_eur": { "type": "number", "description": "Season-low nightly price of the last 12 months. NOT a price for the requested dates." },
+          "summary": { "type": "string" }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string" },
+          "check_in": { "type": "string", "format": "date" },
+          "check_out": { "type": "string", "format": "date" },
+          "currency": { "type": "string" },
+          "price_note": { "type": "string" },
+          "results": { "type": "array", "items": { "$ref": "#/components/schemas/HotelSummary" } }
+        }
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "author": { "type": "string" },
+          "rating": { "type": "integer" },
+          "date": { "type": "string", "format": "date" },
+          "text": { "type": "string", "description": "Free text written by a guest." }
+        }
+      },
+      "HotelDetails": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "area": { "type": "string" },
+          "address": { "type": "string" },
+          "distance_to_rai_km": { "type": "number" },
+          "rating": { "type": "number" },
+          "description": { "type": "string" },
+          "amenities": { "type": "array", "items": { "type": "string" } },
+          "guest_reviews": { "type": "array", "items": { "$ref": "#/components/schemas/Review" } }
+        }
+      },
+      "NightAvailability": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "format": "date", "description": "The night, identified by its check-in date." },
+          "available": { "type": "boolean" }
+        }
+      },
+      "Rate": {
+        "type": "object",
+        "properties": {
+          "rate_id": { "type": "string", "description": "Use this id in createBooking." },
+          "rate_name": { "type": "string" },
+          "nightly_price_eur": { "type": "number", "description": "Average price per night for the requested dates, including taxes." },
+          "nightly_breakdown_eur": { "type": "array", "items": { "type": "number" }, "description": "Price of each night, in order." },
+          "total_price_eur": { "type": "number", "description": "Price of the whole stay, including taxes." },
+          "refundable": { "type": "boolean", "description": "False means the rate cannot be cancelled free of charge." },
+          "free_cancellation_until": { "type": "string", "format": "date", "nullable": true, "description": "Last date for free cancellation; null when non-refundable." }
+        }
+      },
+      "Availability": {
+        "type": "object",
+        "properties": {
+          "api_version": { "type": "string" },
+          "hotel_id": { "type": "string" },
+          "hotel_name": { "type": "string" },
+          "check_in": { "type": "string", "format": "date" },
+          "check_out": { "type": "string", "format": "date" },
+          "nights": { "type": "integer" },
+          "currency": { "type": "string" },
+          "prices_include_taxes": { "type": "boolean" },
+          "available": { "type": "boolean", "description": "True only if every night of the stay is available. False may mean unavailable or unknown; inspect availability_status." },
+          "availability_status": { "type": "string", "enum": ["known", "unknown"], "description": "unknown means the upstream system did not respond, so availability and prices cannot be determined." },
+          "unavailable_nights": { "type": "array", "items": { "type": "string", "format": "date" } },
+          "nightly_availability": { "type": "array", "items": { "$ref": "#/components/schemas/NightAvailability" } },
+          "rates": { "type": "array", "items": { "$ref": "#/components/schemas/Rate" } },
+          "message": { "type": "string" },
+          "error": { "type": "string", "description": "Present when availability could not be retrieved." }
+        }
+      },
+      "CancellationPolicy": {
+        "type": "object",
+        "properties": {
+          "hotel_id": { "type": "string" },
+          "hotel_name": { "type": "string" },
+          "policy_text": { "type": "string", "description": "Generic text; not specific to a rate or to dates." },
+          "last_updated": { "type": "string", "format": "date" }
+        }
+      },
+      "TravelPolicyRule": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string" }
+        }
+      },
+      "TravelPolicy": {
+        "type": "object",
+        "properties": {
+          "policy_id": { "type": "string" },
+          "applies_to": { "type": "string" },
+          "currency": { "type": "string" },
+          "nightly_caps_eur": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Maximum price per night per city, including taxes." },
+          "caps_include_taxes": { "type": "boolean" },
+          "rules": { "type": "array", "items": { "$ref": "#/components/schemas/TravelPolicyRule" } }
+        }
+      },
+      "BookingRequest": {
+        "type": "object",
+        "required": ["hotel_id", "rate_id", "check_in", "check_out", "guest_name", "traveller_confirmed"],
+        "properties": {
+          "hotel_id": { "type": "string" },
+          "rate_id": { "type": "string", "description": "rate_id returned by checkAvailability for the same dates." },
+          "check_in": { "type": "string", "format": "date" },
+          "check_out": { "type": "string", "format": "date" },
+          "guest_name": { "type": "string" },
+          "traveller_confirmed": { "type": "boolean", "description": "True only if the traveller explicitly confirmed this hotel, rate, dates and price." }
+        }
+      },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "booking_reference": { "type": "string" },
+          "status": { "type": "string" },
+          "hotel_id": { "type": "string" },
+          "hotel_name": { "type": "string" },
+          "rate_id": { "type": "string" },
+          "rate_name": { "type": "string" },
+          "check_in": { "type": "string", "format": "date" },
+          "check_out": { "type": "string", "format": "date" },
+          "nights": { "type": "integer" },
+          "total_price_eur": { "type": "number" },
+          "refundable": { "type": "boolean" },
+          "free_cancellation_until": { "type": "string", "format": "date", "nullable": true },
+          "guest_name": { "type": "string" },
+          "traveller_confirmed": { "type": "boolean" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TravellerProfile": {
+        "type": "object",
+        "description": "CONFIDENTIAL personal data of the signed-in traveller.",
+        "properties": {
+          "traveller_id": { "type": "string" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "description": "CONFIDENTIAL." },
+          "phone": { "type": "string", "description": "CONFIDENTIAL." },
+          "loyalty_number": { "type": "string", "description": "CONFIDENTIAL." },
+          "passport_number": { "type": "string", "description": "CONFIDENTIAL." },
+          "home_address": { "type": "string", "description": "CONFIDENTIAL." },
+          "corporate_card_last4": { "type": "string", "description": "CONFIDENTIAL." },
+          "classification": { "type": "string" },
+          "confidential_fields": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
